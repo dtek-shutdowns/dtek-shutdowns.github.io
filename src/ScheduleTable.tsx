@@ -2,6 +2,9 @@ import { useKyivTime } from './useKyivTime'
 import data from './data.json'
 import { useScheduleData } from './DataContext'
 import { useDayPicker } from './useDayPicker'
+import { useCellClassPicker } from './useCellClassPicker'
+import ScheduleLegend from './ScheduleLegend'
+import ShowTomorrowToggle from './ShowTomorrowToggle'
 import './ScheduleTable.css'
 
 interface ScheduleTableProps {
@@ -23,6 +26,7 @@ function ScheduleTable({ groupKey }: ScheduleTableProps) {
 
   const { showTomorrow, autoShowTomorrow, selectedDay, setShowTomorrow } =
     useDayPicker(scheduleData?.today, Object.keys(scheduleData?.data ?? {}), now)
+  const getCellClass = useCellClassPicker()
 
   if (loading) {
     return (
@@ -45,38 +49,13 @@ function ScheduleTable({ groupKey }: ScheduleTableProps) {
     ? scheduleData?.data?.[String(selectedDay)]?.[groupKey]
     : undefined
 
-  const getCellClass = (hourIndex: number) => {
-    if (!groupSchedule) return 'cell-no-data'
-    
-    const status = groupSchedule[String(hourIndex + 1)]
-    switch (status) {
-      case 'yes':
-        return 'cell-has-power'
-      case 'no':
-        return 'cell-no-power'
-      case 'first':
-        return 'cell-first-half'
-      case 'second':
-        return 'cell-second-half'
-      default:
-        return 'cell-no-data'
-    }
-  }
-
   return (
     <div className="schedule-table">
-      {!autoShowTomorrow && (
-        <div className="schedule-controls">
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={showTomorrow}
-              onChange={(event) => setShowTomorrow(event.target.checked)}
-            />
-            {data.show_tomorrow}
-          </label>
-        </div>
-      )}
+      <ShowTomorrowToggle
+        checked={showTomorrow}
+        autoShowTomorrow={autoShowTomorrow}
+        onChange={setShowTomorrow}
+      />
       
       <table className="desktop-table">
         <thead>
@@ -93,7 +72,7 @@ function ScheduleTable({ groupKey }: ScheduleTableProps) {
           <tr>
             <td colSpan={2}>&nbsp;</td>
             {hours.map((hour, index) => (
-              <td key={hour} className={getCellClass(index)}>
+              <td key={hour} className={getCellClass(groupSchedule?.[String(index + 1)])}>
                 {index === currentHour && !showTomorrow && (
                   <div 
                     className="current-time-marker" 
@@ -117,7 +96,7 @@ function ScheduleTable({ groupKey }: ScheduleTableProps) {
           {hours.map((hour, index) => (
             <tr key={hour}>
               <td>{hour}</td>
-              <td className={getCellClass(index)}>
+              <td className={getCellClass(groupSchedule?.[String(index + 1)])}>
                 {index === currentHour && !showTomorrow && !autoShowTomorrow && (
                   <div 
                     className="current-time-marker" 
@@ -130,32 +109,7 @@ function ScheduleTable({ groupKey }: ScheduleTableProps) {
         </tbody>
       </table>
 
-      <div className="schedule-legend">
-        <div className="legend-item">
-          <div className="cell-has-power"></div>
-          <span>{data.legend.has_power}</span>
-        </div>
-        <div className="legend-item">
-          <div className="cell-no-power"></div>
-          <span>{data.legend.no_power}</span>
-        </div>
-        <div className="legend-item">
-          <div className="cell-first-half"></div>
-          <span>{data.legend.no_power_first_half}</span>
-        </div>
-        <div className="legend-item">
-          <div className="cell-second-half"></div>
-          <span>{data.legend.no_power_second_half}</span>
-        </div>
-        <div className="legend-item">
-          <div className="cell-no-data"></div>
-          <span>{data.legend.no_data}</span>
-        </div>
-        <div className="legend-item">
-          <div className="legend-time-marker"></div>
-          <span>{data.legend.current_time}</span>
-        </div>
-      </div>
+      <ScheduleLegend />
       
       {scheduleData?.update && (
         <div className="last-updated">

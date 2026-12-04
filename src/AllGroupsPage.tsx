@@ -4,6 +4,9 @@ import { deleteCookie } from './cookieUtils'
 import { useScheduleData } from './DataContext'
 import { useKyivTime } from './useKyivTime'
 import { useDayPicker } from './useDayPicker'
+import { useCellClassPicker } from './useCellClassPicker'
+import ScheduleLegend from './ScheduleLegend'
+import ShowTomorrowToggle from './ShowTomorrowToggle'
 import './ScheduleTable.css'
 import './AllGroupsPage.css'
 
@@ -23,28 +26,12 @@ function AllGroupsPage() {
   const today = scheduleData?.today
   const { showTomorrow, autoShowTomorrow, selectedDay, setShowTomorrow } =
     useDayPicker(today, Object.keys(scheduleData?.data ?? {}), now)
+  const getCellClass = useCellClassPicker()
   const selectedDayData = selectedDay !== null && selectedDay !== undefined
     ? scheduleData?.data?.[String(selectedDay)]
     : undefined
   const isTodaySelected = selectedDay !== null && selectedDay !== undefined
     && String(selectedDay) === String(today)
-
-  const getCellClass = (groupKey: string, hourIndex: number) => {
-    const status = selectedDayData?.[groupKey]?.[String(hourIndex + 1)]
-
-    switch (status) {
-      case 'yes':
-        return 'cell-has-power'
-      case 'no':
-        return 'cell-no-power'
-      case 'first':
-        return 'cell-first-half'
-      case 'second':
-        return 'cell-second-half'
-      default:
-        return 'cell-no-data'
-    }
-  }
 
   const handleGoBack = () => {
     deleteCookie('selectedGroup18')
@@ -77,18 +64,11 @@ function AllGroupsPage() {
     <div className="all-groups-page">
       <h1>{data.all_groups_schedule}</h1>
 
-      {!autoShowTomorrow && (
-        <div className="schedule-controls">
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={showTomorrow}
-              onChange={(event) => setShowTomorrow(event.target.checked)}
-            />
-            {data.show_tomorrow}
-          </label>
-        </div>
-      )}
+      <ShowTomorrowToggle
+        checked={showTomorrow}
+        autoShowTomorrow={autoShowTomorrow}
+        onChange={setShowTomorrow}
+      />
 
       <div className="all-groups-table-wrap">
         <table className="all-groups-table">
@@ -107,7 +87,10 @@ function AllGroupsPage() {
               <tr key={groupKey}>
                 <th scope="row">{group.name}</th>
                 {hours.map((hour, hourIndex) => (
-                  <td key={hour} className={getCellClass(groupKey, hourIndex)}>
+                  <td
+                    key={hour}
+                    className={getCellClass(selectedDayData?.[groupKey]?.[String(hourIndex + 1)])}
+                  >
                     {isTodaySelected && hourIndex === currentHour && (
                       <div
                         className="all-groups-current-time-marker"
@@ -136,7 +119,7 @@ function AllGroupsPage() {
                   <span className="all-groups-mobile-time-label">{hour}</span>
                   {groups.map(([groupKey, group]) => (
                     <div
-                      className={`all-groups-mobile-cell ${getCellClass(groupKey, hourIndex)}`}
+                      className={`all-groups-mobile-cell ${getCellClass(selectedDayData?.[groupKey]?.[String(hourIndex + 1)])}`}
                       key={groupKey}
                       title={`${data.group} ${group.name}: ${hour}`}
                     >
@@ -155,32 +138,7 @@ function AllGroupsPage() {
         ))}
       </div>
 
-      <div className="schedule-legend">
-        <div className="legend-item">
-          <div className="cell-has-power"></div>
-          <span>{data.legend.has_power}</span>
-        </div>
-        <div className="legend-item">
-          <div className="cell-no-power"></div>
-          <span>{data.legend.no_power}</span>
-        </div>
-        <div className="legend-item">
-          <div className="cell-first-half"></div>
-          <span>{data.legend.no_power_first_half}</span>
-        </div>
-        <div className="legend-item">
-          <div className="cell-second-half"></div>
-          <span>{data.legend.no_power_second_half}</span>
-        </div>
-        <div className="legend-item">
-          <div className="cell-no-data"></div>
-          <span>{data.legend.no_data}</span>
-        </div>
-        <div className="legend-item">
-          <div className="legend-time-marker"></div>
-          <span>{data.legend.current_time}</span>
-        </div>
-      </div>
+      <ScheduleLegend />
 
       {scheduleData?.update && (
         <div className="last-updated">
