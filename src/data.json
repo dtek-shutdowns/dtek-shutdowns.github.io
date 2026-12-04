@@ -1,5 +1,5 @@
 {
-    "fetch_url": "https://raw.githubusercontent.com/Baskerville42/outage-data-ua/refs/heads/main/data/dnipro.json",
+    "fetch_url": "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/refs/heads/main/data/dnipro.json",
     "home_title": "Оберіть вашу групу відключень",
     "all_groups": "Усі групи разом",
     "all_groups_schedule": "Графіки відключень для всіх груп",
