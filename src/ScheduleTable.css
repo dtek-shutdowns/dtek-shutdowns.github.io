@@ -176,6 +176,14 @@
   background: linear-gradient(to right, #66bb6a 50%, #e57373 50%);
 }
 
+.cell-no-data {
+  background: repeating-linear-gradient(
+    135deg,
+    #9e9e9e 0 5px,
+    #757575 5px 6px
+  );
+}
+
 .last-updated {
   margin-top: 20px;
   text-align: center;

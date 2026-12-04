@@ -1,9 +1,9 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import data from './data.json'
 import { deleteCookie } from './cookieUtils'
 import { useScheduleData } from './DataContext'
 import { useKyivTime } from './useKyivTime'
+import { useDayPicker } from './useDayPicker'
 import './ScheduleTable.css'
 import './AllGroupsPage.css'
 
@@ -15,20 +15,14 @@ const hours = Array.from({ length: 24 }, (_, index) => {
 
 function AllGroupsPage() {
   const { scheduleData, loading, error } = useScheduleData()
-  const [showTomorrow, setShowTomorrow] = useState(false)
   const navigate = useNavigate()
   const now = useKyivTime()
   const currentHour = now.getHours()
   const currentTimePercent = (now.getMinutes() / 60) * 100
 
   const today = scheduleData?.today
-  const tomorrow = scheduleData?.data
-    ? Object.keys(scheduleData.data).find(key => key !== String(today)) || null
-    : null
-
-  const currentTimestamp = Math.floor(now.getTime() / 1000)
-  const autoShowTomorrow = Boolean(today) && currentTimestamp - Number(today) >= 86400
-  const selectedDay = (showTomorrow || autoShowTomorrow) ? tomorrow : today
+  const { showTomorrow, autoShowTomorrow, selectedDay, setShowTomorrow } =
+    useDayPicker(today, Object.keys(scheduleData?.data ?? {}), now)
   const selectedDayData = selectedDay !== null && selectedDay !== undefined
     ? scheduleData?.data?.[String(selectedDay)]
     : undefined
@@ -39,6 +33,8 @@ function AllGroupsPage() {
     const status = selectedDayData?.[groupKey]?.[String(hourIndex + 1)]
 
     switch (status) {
+      case 'yes':
+        return 'cell-has-power'
       case 'no':
         return 'cell-no-power'
       case 'first':
@@ -46,7 +42,7 @@ function AllGroupsPage() {
       case 'second':
         return 'cell-second-half'
       default:
-        return 'cell-has-power'
+        return 'cell-no-data'
     }
   }
 
@@ -88,7 +84,6 @@ function AllGroupsPage() {
               type="checkbox"
               checked={showTomorrow}
               onChange={(event) => setShowTomorrow(event.target.checked)}
-              disabled={!tomorrow}
             />
             {data.show_tomorrow}
           </label>
@@ -176,6 +171,10 @@ function AllGroupsPage() {
         <div className="legend-item">
           <div className="cell-second-half"></div>
           <span>{data.legend.no_power_second_half}</span>
+        </div>
+        <div className="legend-item">
+          <div className="cell-no-data"></div>
+          <span>{data.legend.no_data}</span>
         </div>
         <div className="legend-item">
           <div className="legend-time-marker"></div>

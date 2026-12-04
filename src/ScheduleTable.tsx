@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { useKyivTime } from './useKyivTime'
 import data from './data.json'
 import { useScheduleData } from './DataContext'
+import { useDayPicker } from './useDayPicker'
 import './ScheduleTable.css'
 
 interface ScheduleTableProps {
@@ -10,8 +10,6 @@ interface ScheduleTableProps {
 
 function ScheduleTable({ groupKey }: ScheduleTableProps) {
   const { scheduleData, loading, error } = useScheduleData()
-  const [showTomorrow, setShowTomorrow] = useState(false)
-  
   const hours = Array.from({ length: 24 }, (_, i) => {
     const start = String(i).padStart(2, '0')
     const end = String(i + 1).padStart(2, '0')
@@ -22,6 +20,9 @@ function ScheduleTable({ groupKey }: ScheduleTableProps) {
   const currentHour = now.getHours()
   const currentMinute = now.getMinutes()
   const currentTimePercent = (currentMinute / 60) * 100
+
+  const { showTomorrow, autoShowTomorrow, selectedDay, setShowTomorrow } =
+    useDayPicker(scheduleData?.today, Object.keys(scheduleData?.data ?? {}), now)
 
   if (loading) {
     return (
@@ -40,32 +41,12 @@ function ScheduleTable({ groupKey }: ScheduleTableProps) {
     )
   }
 
-  const today = scheduleData?.today
-  
-  // Find tomorrow by getting the first key that's different from today
-  const getTomorrow = () => {
-    if (!scheduleData?.data || !today) return null
-    const keys = Object.keys(scheduleData.data)
-    return keys.find(key => key !== String(today)) || null
-  }
-  
-  const tomorrow = getTomorrow()
-  
-  // Determine if we should auto-show tomorrow based on current time vs data timestamp
-  const shouldAutoShowTomorrow = () => {
-    if (!today) return false
-    const currentTimestamp = Math.floor(now.getTime() / 1000)
-    const todayTimestamp = Number(today)
-    // If current time is more than 24 hours past the "today" timestamp, auto-show tomorrow
-    return currentTimestamp - todayTimestamp >= 86400 // 86400 seconds = 24 hours
-  }
-  
-  const autoShowTomorrow = shouldAutoShowTomorrow()
-  const selectedDay = (showTomorrow || autoShowTomorrow) ? tomorrow : today
-  const groupSchedule = selectedDay && scheduleData?.data?.[selectedDay]?.[groupKey]
+  const groupSchedule = selectedDay !== undefined && selectedDay !== null
+    ? scheduleData?.data?.[String(selectedDay)]?.[groupKey]
+    : undefined
 
   const getCellClass = (hourIndex: number) => {
-    if (!groupSchedule) return 'cell-has-power'
+    if (!groupSchedule) return 'cell-no-data'
     
     const status = groupSchedule[String(hourIndex + 1)]
     switch (status) {
@@ -78,7 +59,7 @@ function ScheduleTable({ groupKey }: ScheduleTableProps) {
       case 'second':
         return 'cell-second-half'
       default:
-        return 'cell-has-power'
+        return 'cell-no-data'
     }
   }
 
@@ -90,8 +71,7 @@ function ScheduleTable({ groupKey }: ScheduleTableProps) {
             <input
               type="checkbox"
               checked={showTomorrow}
-              onChange={(e) => setShowTomorrow(e.target.checked)}
-              disabled={!tomorrow}
+              onChange={(event) => setShowTomorrow(event.target.checked)}
             />
             {data.show_tomorrow}
           </label>
@@ -166,6 +146,10 @@ function ScheduleTable({ groupKey }: ScheduleTableProps) {
         <div className="legend-item">
           <div className="cell-second-half"></div>
           <span>{data.legend.no_power_second_half}</span>
+        </div>
+        <div className="legend-item">
+          <div className="cell-no-data"></div>
+          <span>{data.legend.no_data}</span>
         </div>
         <div className="legend-item">
           <div className="legend-time-marker"></div>
