@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
-import data from './data.json'
-import { deleteCookie } from './cookieUtils'
-import ScheduleTable from './ScheduleTable'
+import data from '../data.json'
+import { deleteCookie } from '../utils/cookieUtils'
+import ScheduleTable from '../components/ScheduleTable'
 
 function GroupPage({ groupKey }: { groupKey: string }) {
   const group = data.groups[groupKey as keyof typeof data.groups]

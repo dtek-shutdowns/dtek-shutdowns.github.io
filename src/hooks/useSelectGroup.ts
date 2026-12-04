@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { deleteCookie, getCookie, setCookie } from './cookieUtils'
-import data from './data.json'
+import { deleteCookie, getCookie, setCookie } from '../utils/cookieUtils'
+import data from '../data.json'
 
 export const legacyGroupMigration: Record<string, string> = {
   'GPV1.1': 'GPV1.1',
